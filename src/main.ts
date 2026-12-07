@@ -5,6 +5,7 @@ import { EtchLog, describeError } from './log';
 import { ImageRefresh } from './refresh';
 import { isRouteId, performHandoff } from './routes';
 import { DEFAULT_SETTINGS, EtchSettings, EtchSettingTab } from './settings';
+import { closeTabsShowing } from './tabs';
 import {
 	WitnessRecord,
 	WitnessReport,
@@ -220,12 +221,37 @@ export default class EtchPlugin extends Plugin {
 						this.witnessRecord = record;
 						await this.savePluginData();
 					},
+					afterNavigate: this.settings.closeAfterHandoff
+						? () => {
+								this.closeHandedOff(file);
+							}
+						: undefined,
 				},
 				file,
 			);
 		} catch (error) {
 			new Notice('Etch could not complete the handoff.');
 			await this.log.error(`handoff failed for ${file.path}`, error);
+		}
+	}
+
+	/**
+	 * The "Close file after handoff" setting, in full. It runs right after
+	 * the navigation, while Obsidian is still on screen: Obsidian writes its
+	 * layout when the app goes to the background, so a tab closed here stays
+	 * closed even if iPadOS reloads the webview before the user returns.
+	 *
+	 * The handoff has already fired by now, so a failure here is logged and
+	 * goes no further: a tab left open must not read as a failed handoff.
+	 * The log line is not awaited for the same reason the navigation is the
+	 * last awaited step; it is a debug aid that may or may not land.
+	 */
+	private closeHandedOff(file: TFile): void {
+		try {
+			const closed = closeTabsShowing(this.app, file);
+			void this.log.line(`closed ${closed} tab(s) showing ${file.path}`);
+		} catch (error) {
+			void this.log.error(`could not close ${file.path}`, error);
 		}
 	}
 
@@ -368,6 +394,7 @@ export default class EtchPlugin extends Plugin {
 		}
 		this.settings = {
 			route: knownRoute ? storedRoute : DEFAULT_SETTINGS.route,
+			closeAfterHandoff: storedSettings.closeAfterHandoff === true,
 			debugLogging: storedSettings.debugLogging === true,
 		};
 

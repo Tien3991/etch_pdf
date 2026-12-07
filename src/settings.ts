@@ -9,11 +9,17 @@ import { ROUTE_LABELS, RouteId, isRouteId } from './routes';
 
 export interface EtchSettings {
 	route: RouteId;
+	/**
+	 * Close the tabs showing a file once it has been handed off. This fork's
+	 * addition; off is upstream's behavior, where the file stays open.
+	 */
+	closeAfterHandoff: boolean;
 	debugLogging: boolean;
 }
 
 export const DEFAULT_SETTINGS: EtchSettings = {
 	route: 'shareddocuments',
+	closeAfterHandoff: false,
 	debugLogging: false,
 };
 
@@ -56,6 +62,15 @@ export class EtchSettingTab extends PluginSettingTab {
 				},
 			},
 			{
+				name: 'Close file after handoff',
+				desc: 'When on, the tabs showing the file in Obsidian close as it opens for markup. When off, the file stays open in Obsidian.',
+				control: {
+					type: 'toggle',
+					key: 'closeAfterHandoff',
+					defaultValue: DEFAULT_SETTINGS.closeAfterHandoff,
+				},
+			},
+			{
 				name: 'Debug logging',
 				desc: 'Write a verbose log to the plugin folder and enable the Verify last handoff command. When off, errors go to the console only.',
 				control: {
@@ -75,6 +90,8 @@ export class EtchSettingTab extends PluginSettingTab {
 		if (key === 'route') {
 			if (!isRouteId(value)) return;
 			this.plugin.settings.route = value;
+		} else if (key === 'closeAfterHandoff') {
+			this.plugin.settings.closeAfterHandoff = value === true;
 		} else if (key === 'debugLogging') {
 			const enabled = value === true;
 			this.plugin.settings.debugLogging = enabled;

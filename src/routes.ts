@@ -59,6 +59,13 @@ export interface HandoffContext {
 	route: RouteId;
 	/** Persist the armed witness record; resolves once the write completes. */
 	arm: (record: WitnessRecord) => Promise<void>;
+	/**
+	 * Runs once the navigation has fired, in the same task, so it is done
+	 * before iPadOS takes Obsidian off screen. A handoff that is declined
+	 * never reaches it. This fork's addition: the setting that closes the
+	 * file in Obsidian hangs here.
+	 */
+	afterNavigate?: () => void;
 }
 
 /** Percent-encode every path segment, keeping the separators. */
@@ -130,6 +137,7 @@ export async function performHandoff(
 	await log.line(`route ${context.route}: ${plan.description}`);
 
 	plan.navigate();
+	context.afterNavigate?.();
 }
 
 /**

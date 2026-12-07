@@ -141,6 +141,13 @@ describe('ROUTE_LABELS', () => {
 	});
 });
 
+describe('DEFAULT_SETTINGS', () => {
+	it('leaves a handed-off file open in Obsidian unless asked', () => {
+		// Closing it is this fork's option. Off is what upstream does.
+		expect(DEFAULT_SETTINGS.closeAfterHandoff).toBe(false);
+	});
+});
+
 /**
  * The setting is the whole decision. Upstream moved a file of 4 MiB or more
  * from Preview to the Files viewer; this fork does not look at the size, and
@@ -292,6 +299,53 @@ describe('performHandoff', () => {
 				expect(opened).toEqual([]);
 			}
 		}
+	});
+
+	it('runs afterNavigate once, and only after the navigation has fired', async () => {
+		// The step that closes the file in Obsidian hangs here. It must not
+		// run before the link is out, or a navigation that throws would leave
+		// the file closed and nowhere open.
+		for (const route of ['shareddocuments', 'file'] as const) {
+			opened.length = 0;
+			assigned.length = 0;
+			const firedBefore: number[] = [];
+			const { context } = stubContext(route);
+			context.afterNavigate = () => {
+				firedBefore.push(opened.length + assigned.length);
+			};
+			await performHandoff(context, stubFile(1016315));
+			expect(firedBefore).toEqual([1]);
+		}
+	});
+
+	it('never runs afterNavigate for a handoff it declines', async () => {
+		const { context } = stubContext('file');
+		let ran = 0;
+		context.afterNavigate = () => {
+			ran += 1;
+		};
+		(context.app.vault as unknown as { getResourcePath: () => string }).getResourcePath =
+			() => 'app://something-else/Big.pdf';
+		await performHandoff(context, stubFile(254739264, 'Big.pdf'));
+		expect(ran).toBe(0);
+		expect(opened).toEqual([]);
+	});
+
+	it('does not run afterNavigate when the navigation throws', async () => {
+		const { context } = stubContext('file');
+		let ran = 0;
+		context.afterNavigate = () => {
+			ran += 1;
+		};
+		vi.stubGlobal('window', {
+			open: () => {
+				throw new Error('blocked');
+			},
+		});
+		await expect(performHandoff(context, stubFile(1016315))).rejects.toThrow(
+			'blocked',
+		);
+		expect(ran).toBe(0);
 	});
 
 	it('still declines a file it cannot place, without navigating', async () => {
