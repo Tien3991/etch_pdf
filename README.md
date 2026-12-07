@@ -3,7 +3,7 @@
 Native Apple Pencil markup for Obsidian PDFs and images.
 
 Etch PDF is a fork of [Etch](https://github.com/nickarrow/etch) by Nick
-Aretakis with two differences.
+Aretakis with three differences.
 
 - The handoff route you choose is the one that is used, for a file of any
   size. The original sends any file of 4 MB or more to the Files viewer even
@@ -15,6 +15,8 @@ Aretakis with two differences.
   accents as separate marks, or a no-break space. Vietnamese names and files
   that came from a Mac are often stored that way. The original declines such
   a file with "The resolved location does not point at ...".
+- A setting, off by default, closes the file in Obsidian once it has been
+  handed off. In the original the file always stays open. See Settings.
 
 Everything else below is upstream's description of Etch 0.2.0. The plugin has
 its own id, `etch-pdf`, so it installs beside Etch; keep only one of the two
@@ -120,6 +122,13 @@ markup landed.
   directly in Preview, which saves without a tap, and does so for a file of
   any size; Limitations has what Preview can do to long PDFs. If one route
   ever stops working after an OS update, the other is the fallback.
+- Close file after handoff. Off by default, and then the file stays open in
+  Obsidian, as it does in the original. When on, every tab showing the file
+  closes as the file opens for markup, tabs in the background included. A
+  tab closes whole: a note the file was opened from, in that same tab,
+  closes with it, and if the file was the only tab an empty one is left.
+  Nothing closes when a handoff is declined. Checked in Obsidian 1.15.1 on
+  a Mac in tablet layout; not yet on an iPad.
 - Debug logging. Writes a verbose log to the plugin folder and enables the
   "Verify last handoff" command, which re-hashes the last handed-off file
   and reports whether its content changed. When off, errors go to the

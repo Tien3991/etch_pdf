@@ -7,6 +7,14 @@ heading at release; the same lines become the GitHub release notes.
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-08
+
+### Added
+
+- A "Close file after handoff" setting, off by default. When on, the tabs
+  showing the file in Obsidian close as the file opens for markup. When off,
+  the file stays open in Obsidian, as before.
+
 ## 0.5.1 - 2026-12-08
 
 ### Fixed
