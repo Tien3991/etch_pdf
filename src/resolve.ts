@@ -31,6 +31,27 @@ export function resolveAbsolutePath(app: App, file: TFile): ResolveResult {
 }
 
 /**
+ * A file name the way Obsidian spells it in the vault.
+ *
+ * Obsidian does not list a file under the exact name stored on disk. It
+ * turns the two no-break spaces into ordinary spaces and composes accents
+ * (NFC), and `file.name` is the result. The resource URL is built from the
+ * stored name, untouched. So a name stored with its accents as separate
+ * marks, which is how a Mac writes names and how Vietnamese is often typed,
+ * reaches the check below as two different strings for one file, and upstream
+ * declined every such file.
+ *
+ * This is the name half of Obsidian's `normalizePath`, read from Obsidian
+ * 1.15.1. It is repeated here and not imported, so the parser stays free of
+ * Obsidian at run time and its tests exercise the real rule. Nothing wider
+ * is folded: compatibility forms, letter case and other spaces stay distinct,
+ * as they do in the vault.
+ */
+export function vaultSpelling(name: string): string {
+	return name.replace(/\u00A0|\u202F/g, ' ').normalize('NFC');
+}
+
+/**
  * The parser behind resolution, separated from Obsidian types so its edge
  * cases stay testable: this is the fragile surface, and a shape change here
  * must always fail closed.
@@ -72,11 +93,16 @@ export function parseResourcePath(
 		};
 	}
 
-	// The path must be absolute and its last segment must equal the target
-	// filename. Segment equality rejects relative paths, file:// URLs, and a
-	// method that ignored its argument and returned a base directory.
-	const lastSegment = absolutePath.split('/').pop();
-	if (!absolutePath.startsWith('/') || lastSegment !== fileName) {
+	// The path must be absolute and its last segment must name the target
+	// file. That rejects relative paths, file:// URLs, and a method that
+	// ignored its argument and returned a base directory. The two names are
+	// compared as Obsidian spells them, because the segment is the name on
+	// disk and `fileName` is the name Obsidian derived from it.
+	const lastSegment = absolutePath.split('/').pop() ?? '';
+	if (
+		!absolutePath.startsWith('/') ||
+		vaultSpelling(lastSegment) !== vaultSpelling(fileName)
+	) {
 		return {
 			ok: false,
 			failure: 'validation-failed',

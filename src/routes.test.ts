@@ -266,6 +266,34 @@ describe('performHandoff', () => {
 		expect(opened.length + assigned.length).toBe(1);
 	});
 
+	it('hands off a file whose stored name is spelled another way', async () => {
+		// Obsidian shows the composed name; the disk, and so the resource URL,
+		// holds the accents as separate marks. One file, and the link has to
+		// name it the way the disk does.
+		const shown = 'Nguy\u00EAn_l\u00FD_c\u1EF1c_h\u1EA1n (1).pdf';
+		const stored = 'Nguye\u0302n_ly\u0301_cu\u031B\u0323c_ha\u0323n (1).pdf';
+		const link =
+			`${CONTAINER}/Books/` +
+			'Nguye%CC%82n_ly%CC%81_cu%CC%9B%CC%A3c_ha%CC%A3n%20(1).pdf';
+		for (const route of ['shareddocuments', 'file'] as const) {
+			opened.length = 0;
+			assigned.length = 0;
+			const { context } = stubContext(route);
+			(context.app.vault as unknown as { getResourcePath: () => string }).getResourcePath =
+				() =>
+					`capacitor://localhost/_capacitor_file_${CONTAINER}/Books/${encodeURIComponent(stored)}`;
+			await performHandoff(context, stubFile(1016315, `Books/${shown}`));
+			expect(notices).toEqual([]);
+			if (route === 'file') {
+				expect(opened).toEqual([`file://${link}`]);
+				expect(assigned).toEqual([]);
+			} else {
+				expect(assigned).toEqual([`shareddocuments://${link}`]);
+				expect(opened).toEqual([]);
+			}
+		}
+	});
+
 	it('still declines a file it cannot place, without navigating', async () => {
 		// Removing the size rule must not loosen the path check.
 		const { context } = stubContext('file');
