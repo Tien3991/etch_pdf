@@ -7,6 +7,16 @@ heading at release; the same lines become the GitHub release notes.
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-08
+
+### Fixed
+
+- A file whose name is stored with its accents as separate marks is now
+  handed off. It was declined with "The resolved location does not point at
+  ...". Vietnamese names and files that came from a Mac are often stored
+  that way. The same holds for a name stored with a no-break space, such as
+  a Mac screenshot.
+
 ## 0.5.0 - 2026-11-21
 
 Etch PDF is a fork of Etch, and this release is Etch 0.2.0 with one change.

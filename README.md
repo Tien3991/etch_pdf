@@ -3,14 +3,22 @@
 Native Apple Pencil markup for Obsidian PDFs and images.
 
 Etch PDF is a fork of [Etch](https://github.com/nickarrow/etch) by Nick
-Aretakis with one difference: the handoff route you choose is the one that
-is used, for a file of any size. The original sends any file of 4 MB or more
-to the Files viewer even when Preview is chosen, because Preview has lost
-markup on long PDFs. This fork does not look at the file's size, which
-leaves that risk with you; see Limitations. Everything else below is
-upstream's description of Etch 0.2.0. The plugin has its own id, `etch-pdf`,
-so it installs beside Etch; keep only one of the two enabled, or every PDF
-gets two pencils.
+Aretakis with two differences.
+
+- The handoff route you choose is the one that is used, for a file of any
+  size. The original sends any file of 4 MB or more to the Files viewer even
+  when Preview is chosen, because Preview has lost markup on long PDFs. This
+  fork does not look at the file's size, which leaves that risk with you; see
+  Limitations.
+- A file is handed off whichever way its name is stored. Obsidian shows a
+  name with composed accents and ordinary spaces, while the disk may hold the
+  accents as separate marks, or a no-break space. Vietnamese names and files
+  that came from a Mac are often stored that way. The original declines such
+  a file with "The resolved location does not point at ...".
+
+Everything else below is upstream's description of Etch 0.2.0. The plugin has
+its own id, `etch-pdf`, so it installs beside Etch; keep only one of the two
+enabled, or every PDF gets two pencils.
 
 One tap opens a vault PDF or image for Apple Pencil markup. Draw with the
 Pencil, tap the check mark, and the ink is in the same vault file: visible
