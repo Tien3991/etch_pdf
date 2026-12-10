@@ -3,7 +3,7 @@
 Native Apple Pencil markup for Obsidian PDFs and images.
 
 Etch PDF is a fork of [Etch](https://github.com/nickarrow/etch) by Nick
-Aretakis with three differences.
+Aretakis with four differences.
 
 - The handoff route you choose is the one that is used, for a file of any
   size. The original sends any file of 4 MB or more to the Files viewer even
@@ -17,6 +17,8 @@ Aretakis with three differences.
   a file with "The resolved location does not point at ...".
 - A setting, off by default, closes the file in Obsidian once it has been
   handed off. In the original the file always stays open. See Settings.
+- A setting, off by default, hands a PDF off as soon as it is opened. In the
+  original a handoff always starts with a tap. See Settings.
 
 Everything else below is upstream's description of Etch 0.2.0. The plugin has
 its own id, `etch-pdf`, so it installs beside Etch; keep only one of the two
@@ -95,6 +97,9 @@ Three ways to start, all equivalent:
 - choose "Mark up with Pencil" from the file's long-press menu,
 - run the "Mark up with Pencil" command from the command palette.
 
+With the "Hand off on open" setting on, opening a PDF is a fourth: the handoff
+starts by itself. See Settings.
+
 The file opens in the Files viewer. Tap Markup, draw with the Pencil, then tap
 the check mark, which is what saves. Switch back to Obsidian and the ink is in
 the file. That viewer also offers "Open in Preview", which is worth avoiding
@@ -122,13 +127,26 @@ markup landed.
   directly in Preview, which saves without a tap, and does so for a file of
   any size; Limitations has what Preview can do to long PDFs. If one route
   ever stops working after an OS update, the other is the fallback.
+- Hand off on open. Off by default, and then a handoff starts only with a
+  tap, as in the original. When on, a PDF is handed off as soon as you open
+  it, on the route chosen above: from the file list, from a link in a note,
+  in a new tab, or by going back to it in a tab's history. A PDF that a tab
+  already shows is not handed off again when you switch to that tab, split
+  it or restart Obsidian, and tapping a PDF that is already in front opens
+  nothing new; the pencil hands it off in all of those cases. Images, notes
+  with a PDF embedded in them and cards on a canvas are not handed off this
+  way. A PDF opened in a tab behind the one in front, or passed over with
+  the arrow keys in the file list, is handed off when you first move to its
+  tab. With "Close file after handoff" also on, the tab the PDF opened in
+  closes, so a note whose link you tapped goes with it. Checked in Obsidian
+  1.15.1 on a Mac in tablet layout; not yet on an iPad.
 - Close file after handoff. Off by default, and then the file stays open in
   Obsidian, as it does in the original. When on, every tab showing the file
   closes as the file opens for markup, tabs in the background included. A
   tab closes whole: a note the file was opened from, in that same tab,
   closes with it, and if the file was the only tab an empty one is left.
   Nothing closes when a handoff is declined. Checked in Obsidian 1.15.1 on
-  a Mac in tablet layout; not yet on an iPad.
+  a Mac in tablet layout, and reported working on an iPad on 2026-12-08.
 - Debug logging. Writes a verbose log to the plugin folder and enables the
   "Verify last handoff" command, which re-hashes the last handed-off file
   and reports whether its content changed. When off, errors go to the

@@ -7,6 +7,15 @@ heading at release; the same lines become the GitHub release notes.
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-10
+
+### Added
+
+- A "Hand off on open" setting, off by default. When on, a PDF is handed off
+  as soon as you open it, with no tap on the pencil. A PDF that a tab already
+  shows is left alone when you switch to that tab or restart Obsidian, and
+  images still wait for the pencil.
+
 ## 0.6.0 - 2026-12-08
 
 ### Added
