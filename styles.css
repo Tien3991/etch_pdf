@@ -10,3 +10,22 @@ inherits that size, and a size set here without a measurement on the device
 would fight the active theme. The class ships so the measurement has
 something to attach to.
 */
+
+/*
+The bolt that switches "Hand off on open" keeps to the left of a header's
+other buttons. A header takes each new button on its left, and the pencil
+leaves and returns as an image tab moves between formats, so without this
+rule the two would trade places. It sets a position and no size, for the
+reason given above.
+*/
+.etch-open-toggle {
+	order: -1;
+}
+
+/*
+On, the bolt takes the theme's accent colour, so the state reads at a glance
+and not from the icon's shape alone. The colour is the theme's own.
+*/
+.etch-open-toggle.etch-open-toggle-on {
+	color: var(--interactive-accent);
+}

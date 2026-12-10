@@ -70,7 +70,7 @@ export class EtchSettingTab extends PluginSettingTab {
 			},
 			{
 				name: 'Hand off on open',
-				desc: 'When on, a PDF is handed off as soon as you open it, with no tap on the pencil. Switching to a tab that already shows it, or restarting Obsidian, does not hand it off again; the pencil still does. Images wait for the pencil.',
+				desc: 'When on, a PDF is handed off as soon as you open it, with no tap on the pencil. Switching to a tab that already shows it, or restarting Obsidian, does not hand it off again; the pencil still does. Images wait for the pencil. The bolt in each tab header turns this on and off too.',
 				control: {
 					type: 'toggle',
 					key: 'handoffOnOpen',
@@ -108,6 +108,8 @@ export class EtchSettingTab extends PluginSettingTab {
 			this.plugin.settings.route = value;
 		} else if (key === 'handoffOnOpen') {
 			this.plugin.settings.handoffOnOpen = value === true;
+			// The switch in the tab headers shows the same setting.
+			this.plugin.openToggle.refresh();
 		} else if (key === 'closeAfterHandoff') {
 			this.plugin.settings.closeAfterHandoff = value === true;
 		} else if (key === 'debugLogging') {

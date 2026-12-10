@@ -7,6 +7,7 @@ import { ImageRefresh } from './refresh';
 import { isRouteId, performHandoff } from './routes';
 import { DEFAULT_SETTINGS, EtchSettings, EtchSettingTab } from './settings';
 import { closeTabsShowing } from './tabs';
+import { OpenToggle } from './toggle';
 import {
 	WitnessRecord,
 	WitnessReport,
@@ -30,6 +31,8 @@ function isIpad(): boolean {
 export default class EtchPlugin extends Plugin {
 	settings!: EtchSettings;
 	log!: EtchLog;
+	/** Public for the settings tab, which changes the setting it shows. */
+	openToggle!: OpenToggle;
 	private viewActions!: ViewActions;
 	private openWatch!: OpenWatch;
 	private witnessRecord: WitnessRecord | null = null;
@@ -113,8 +116,24 @@ export default class EtchPlugin extends Plugin {
 		this.register(() => {
 			this.viewActions.dispose();
 		});
+		// The header switch for "Hand off on open". It is synced after the
+		// pencil, and a header takes each new button on its left, so on a
+		// PDF the pencil keeps the place it has always had. A pencil that
+		// arrives second is held to that order by styles.css.
+		this.openToggle = new OpenToggle(
+			this.app,
+			() => this.settings.handoffOnOpen,
+			() => {
+				void this.toggleHandoffOnOpen();
+			},
+		);
+		this.register(() => {
+			this.openToggle.dispose();
+		});
 		const syncViewActions = () => {
-			if (isIpad()) this.viewActions.sync();
+			if (!isIpad()) return;
+			this.viewActions.sync();
+			this.openToggle.sync();
 		};
 		this.registerEvent(this.app.workspace.on('layout-change', syncViewActions));
 		this.registerEvent(
@@ -266,6 +285,28 @@ export default class EtchPlugin extends Plugin {
 		if (!isIpad() || !isPdfFile(file)) return;
 		void this.log.line(`${file.path} was opened; handing it off`);
 		void this.markUp(file);
+	}
+
+	/**
+	 * A tap on the header switch. The notice says in words what the icon now
+	 * means, since an iPad has no hover to ask it. The setting changes before
+	 * the save is awaited, so the next PDF opened follows it at once, and a
+	 * save that fails costs only the choice surviving a restart.
+	 */
+	private async toggleHandoffOnOpen(): Promise<void> {
+		const on = !this.settings.handoffOnOpen;
+		this.settings.handoffOnOpen = on;
+		this.openToggle.refresh();
+		new Notice(
+			on ? 'PDFs are now handed off as they open.' : 'PDFs now open in Obsidian.',
+			3000,
+		);
+		try {
+			await this.saveSettings();
+			await this.log.line(`hand off on open turned ${on ? 'on' : 'off'} in a tab header`);
+		} catch (error) {
+			await this.log.error('could not save the hand off on open setting', error);
+		}
 	}
 
 	/**
