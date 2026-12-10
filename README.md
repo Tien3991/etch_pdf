@@ -17,8 +17,9 @@ Aretakis with four differences.
   a file with "The resolved location does not point at ...".
 - A setting, off by default, closes the file in Obsidian once it has been
   handed off. In the original the file always stays open. See Settings.
-- A setting, off by default, hands a PDF off as soon as it is opened. In the
-  original a handoff always starts with a tap. See Settings.
+- A setting, off by default, hands a PDF off as soon as it is opened, and a
+  bolt in each tab's header turns that setting on and off. In the original a
+  handoff always starts with a tap. See Settings.
 
 Everything else below is upstream's description of Etch 0.2.0. The plugin has
 its own id, `etch-pdf`, so it installs beside Etch; keep only one of the two
@@ -98,7 +99,9 @@ Three ways to start, all equivalent:
 - run the "Mark up with Pencil" command from the command palette.
 
 With the "Hand off on open" setting on, opening a PDF is a fourth: the handoff
-starts by itself. See Settings.
+starts by itself. The bolt in each tab's header switches that setting, so you
+can choose while reading a note whether the PDF you are about to open stays in
+Obsidian or goes to markup. See Settings.
 
 The file opens in the Files viewer. Tap Markup, draw with the Pencil, then tap
 the check mark, which is what saves. Switch back to Obsidian and the ink is in
@@ -139,7 +142,17 @@ markup landed.
   the arrow keys in the file list, is handed off when you first move to its
   tab. With "Close file after handoff" also on, the tab the PDF opened in
   closes, so a note whose link you tapped goes with it. Checked in Obsidian
-  1.15.1 on a Mac in tablet layout; not yet on an iPad.
+  1.15.1 on a Mac in tablet layout, and reported working on an iPad on
+  2026-12-10.
+- The bolt in a tab's header. Every tab in the main area carries a bolt, to
+  the left of the pencil and the "more" button. A tap on it turns "Hand off
+  on open" on or off; it is the same setting as the one above, and the two
+  always agree. Struck through, the setting is off and PDFs open in
+  Obsidian. In the accent colour, it is on and PDFs are handed off as they
+  open. A short notice says which at each tap. The bolt changes what the
+  next PDF you open does: a PDF already in front stays where it is, and the
+  pencil hands that one off. Checked in Obsidian 1.15.1 on a Mac in tablet
+  layout; not yet on an iPad.
 - Close file after handoff. Off by default, and then the file stays open in
   Obsidian, as it does in the original. When on, every tab showing the file
   closes as the file opens for markup, tabs in the background included. A

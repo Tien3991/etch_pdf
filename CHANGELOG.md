@@ -7,6 +7,15 @@ heading at release; the same lines become the GitHub release notes.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-10
+
+### Added
+
+- A bolt in the header of every tab turns "Hand off on open" on and off, so
+  the choice can be made while reading a note, before a PDF's link is
+  tapped. It is struck through when the setting is off and takes the accent
+  colour when it is on, and a short notice says which at each tap.
+
 ## 0.7.0 - 2026-12-10
 
 ### Added
