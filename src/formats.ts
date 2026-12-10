@@ -51,3 +51,12 @@ export function isMarkupFile(file: Pick<TFile, 'extension'>): boolean {
 export function isImageFile(file: Pick<TFile, 'extension'>): boolean {
 	return isImageExtension(file.extension);
 }
+
+/**
+ * For this fork's "Hand off on open" setting, which acts on PDFs alone. An
+ * image is often opened just to be looked at, so opening one never starts a
+ * handoff; its pencil still does.
+ */
+export function isPdfFile(file: Pick<TFile, 'extension'>): boolean {
+	return file.extension.toLowerCase() === 'pdf';
+}

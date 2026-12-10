@@ -1,7 +1,8 @@
 import { Notice, Platform, Plugin, TFile, normalizePath } from 'obsidian';
 import { ViewActions } from './actions';
-import { isMarkupFile } from './formats';
+import { isMarkupFile, isPdfFile } from './formats';
 import { EtchLog, describeError } from './log';
+import { OpenWatch } from './opened';
 import { ImageRefresh } from './refresh';
 import { isRouteId, performHandoff } from './routes';
 import { DEFAULT_SETTINGS, EtchSettings, EtchSettingTab } from './settings';
@@ -30,6 +31,7 @@ export default class EtchPlugin extends Plugin {
 	settings!: EtchSettings;
 	log!: EtchLog;
 	private viewActions!: ViewActions;
+	private openWatch!: OpenWatch;
 	private witnessRecord: WitnessRecord | null = null;
 	private rejectedRoute: string | null = null;
 	private rejectedWitness = false;
@@ -124,6 +126,23 @@ export default class EtchPlugin extends Plugin {
 		this.registerEvent(this.app.workspace.on('file-open', syncViewActions));
 		this.registerEvent(this.app.vault.on('rename', syncViewActions));
 		this.whenReady(syncViewActions);
+
+		// "Hand off on open". The watch runs whatever the setting says, so
+		// that turning the setting on finds the open tabs already known. Both
+		// events are heard because Obsidian documents the first for a change
+		// of file and the second for a change of tab, and an open can be
+		// either; the watch answers once however many of them arrive.
+		this.openWatch = new OpenWatch(this.app);
+		const checkOpened = () => {
+			this.checkOpened();
+		};
+		this.registerEvent(this.app.workspace.on('file-open', checkOpened));
+		this.registerEvent(
+			this.app.workspace.on('active-leaf-change', checkOpened),
+		);
+		this.whenReady(() => {
+			this.openWatch.noteOpenTabs();
+		});
 
 		this.registerImageRefresh();
 
@@ -236,6 +255,20 @@ export default class EtchPlugin extends Plugin {
 	}
 
 	/**
+	 * The "Hand off on open" setting, in full: a PDF that has just been
+	 * opened goes through the same handoff as a tap on the pencil, on the
+	 * route the user chose. Images are left to the pencil. An image is often
+	 * opened only to be looked at, and the setting was asked for PDFs.
+	 */
+	private checkOpened(): void {
+		const file = this.openWatch.opened();
+		if (!file || !this.settings.handoffOnOpen) return;
+		if (!isIpad() || !isPdfFile(file)) return;
+		void this.log.line(`${file.path} was opened; handing it off`);
+		void this.markUp(file);
+	}
+
+	/**
 	 * The "Close file after handoff" setting, in full. It runs right after
 	 * the navigation, while Obsidian is still on screen: Obsidian writes its
 	 * layout when the app goes to the background, so a tab closed here stays
@@ -248,6 +281,10 @@ export default class EtchPlugin extends Plugin {
 	 */
 	private closeHandedOff(file: TFile): void {
 		try {
+			// Another tab comes forward when these close. It was open all
+			// along, so it is noted first and cannot read as a file being
+			// opened, which with "Hand off on open" would be a second handoff.
+			this.openWatch.noteOpenTabs();
 			const closed = closeTabsShowing(this.app, file);
 			void this.log.line(`closed ${closed} tab(s) showing ${file.path}`);
 		} catch (error) {
@@ -394,6 +431,7 @@ export default class EtchPlugin extends Plugin {
 		}
 		this.settings = {
 			route: knownRoute ? storedRoute : DEFAULT_SETTINGS.route,
+			handoffOnOpen: storedSettings.handoffOnOpen === true,
 			closeAfterHandoff: storedSettings.closeAfterHandoff === true,
 			debugLogging: storedSettings.debugLogging === true,
 		};

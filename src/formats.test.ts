@@ -6,6 +6,7 @@ import {
 	isImageFile,
 	isMarkupExtension,
 	isMarkupFile,
+	isPdfFile,
 } from './formats';
 
 // The file predicates ask for an extension and nothing else, so a literal
@@ -75,6 +76,15 @@ describe('the file predicates', () => {
 		}
 		expect(isImageFile(fileWith('PNG'))).toBe(true);
 		expect(isImageFile(fileWith('pdf'))).toBe(false);
+	});
+
+	it('tell a PDF from everything else', () => {
+		// "Hand off on open" acts on PDFs alone; an image waits for the pencil.
+		expect(isPdfFile(fileWith('pdf'))).toBe(true);
+		expect(isPdfFile(fileWith('PDF'))).toBe(true);
+		for (const extension of ['png', 'jpg', 'jpeg', 'md', '', 'pdfx', 'pdf ']) {
+			expect(isPdfFile(fileWith(extension))).toBe(false);
+		}
 	});
 
 	it('decline a name that only looks like a supported one', () => {

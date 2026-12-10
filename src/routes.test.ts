@@ -146,6 +146,11 @@ describe('DEFAULT_SETTINGS', () => {
 		// Closing it is this fork's option. Off is what upstream does.
 		expect(DEFAULT_SETTINGS.closeAfterHandoff).toBe(false);
 	});
+
+	it('waits for a tap on the pencil unless asked', () => {
+		// Handing off as a PDF opens is this fork's option too.
+		expect(DEFAULT_SETTINGS.handoffOnOpen).toBe(false);
+	});
 });
 
 /**
