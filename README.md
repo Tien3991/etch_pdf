@@ -5,12 +5,11 @@ Native Apple Pencil markup for Obsidian PDFs and images.
 Etch PDF is a fork of [Etch](https://github.com/nickarrow/etch) by Nick
 Aretakis with four differences.
 
-- The size at which Preview gives way to the Files viewer is yours to set,
-  and there is none until you set it. The original sends any file of 4 MB or
-  more to the Files viewer even when Preview is chosen, because Preview has
-  lost markup on long PDFs. Here the "Size limit for Preview" setting holds
-  that line. With no limit every file goes where the route says, which
-  leaves that risk with you; see Settings and Limitations.
+- The handoff route you choose is the one that is used, for a file of any
+  size. The original sends any file of 4 MB or more to the Files viewer even
+  when Preview is chosen, because Preview has lost markup on long PDFs. This
+  fork does not look at the file's size, which leaves that risk with you; see
+  Limitations.
 - A file is handed off whichever way its name is stored. Obsidian shows a
   name with composed accents and ordinary spaces, while the disk may hold the
   accents as separate marks, or a no-break space. Vietnamese names and files
@@ -40,19 +39,16 @@ moves.
   new iPadOS major is unverified until it has been re-checked.
 - Local vaults only ("On My iPad"). Files anywhere else, including iCloud
   Drive vaults, are declined with a notice.
-- Apple's Preview app can lose Pencil markup on long PDFs, and this fork
-  keeps large files away from it only once you set a size limit. On an iPad
-  Pro running iPadOS 26.5.2,
+- Apple's Preview app can lose Pencil markup on long PDFs, and this fork does
+  not keep large files away from it. On an iPad Pro running iPadOS 26.5.2,
   upstream saw an 18 MB and a 243 MB document, both several hundred pages,
   keep their markup through the Files viewer every time and lose it through
   Preview every time. The original Etch therefore sends any file of 4 MB or
   more to the Files viewer even when Preview is the chosen route. Etch PDF
-  leaves that line to the "Size limit for Preview" setting, which starts at
-  no limit: until you set one, every file goes to Preview when Preview is
-  the route, whatever its size. When you mark up a long PDF through Preview,
-  check that the ink is there when you return, and set a limit below the
-  size of the documents where it is not. The Files viewer is still the
-  default route.
+  has no such rule: with Preview as the route, every file goes to Preview,
+  whatever its size. When you mark up a long PDF through Preview, check that
+  the ink is there when you return, and use the Files viewer route for the
+  documents where it is not. The Files viewer is still the default route.
 - Apple Preview must be installed for the Preview route; iPadOS allows
   deleting it, per Apple's documentation. What happens if Preview is absent is
   unverified.
@@ -114,9 +110,8 @@ for the reason in Limitations.
 
 On the Preview route instead, draw with the Pencil and switch back to
 Obsidian; there is nothing to tap, and Preview writes the file about half a
-second after you leave it (observed on iPadOS 26.5.2). With a size limit set,
-a file over it opens in the Files viewer instead; with none, Preview is the
-route for a file of any size.
+second after you leave it (observed on iPadOS 26.5.2). That is the route for a
+file of any size: this fork does not move large PDFs to the Files viewer.
 
 After a markup, the PDF view and any
 embeds of it refresh on their own (observed on iPadOS 26.5.2 with Obsidian
@@ -132,20 +127,9 @@ markup landed.
 
 - Handoff route. "Files viewer (default)" opens the file in the Files viewer,
   where Markup is one tap and the check mark saves. "Preview" opens it
-  directly in Preview, which saves without a tap; Limitations has what
-  Preview can do to long PDFs, and the size limit below can keep those out
-  of it. If one route ever stops working after an OS update, the other is
-  the fallback.
-- Size limit for Preview. A number of megabytes, counted the way the Files
-  app counts them, a million bytes each. With the Preview route, a file
-  larger than the limit opens in the Files viewer instead, where the check
-  mark saves; PDFs and images alike. 0, the default, means no limit, and an
-  empty field is read as 0. The original Etch draws this line at 4 MB. A
-  file whose size Obsidian cannot tell counts as over the limit. The Files
-  viewer route is never affected, and no notice is shown when the limit
-  applies. The field saves when you leave it, press Return or close
-  Settings. Checked in Obsidian 1.16.2 on a Mac in tablet layout; not yet on
-  an iPad.
+  directly in Preview, which saves without a tap, and does so for a file of
+  any size; Limitations has what Preview can do to long PDFs. If one route
+  ever stops working after an OS update, the other is the fallback.
 - Hand off on open. Off by default, and then a handoff starts only with a
   tap, as in the original. When on, a PDF is handed off as soon as you open
   it, on the route chosen above: from the file list, from a link in a note,

@@ -7,6 +7,14 @@ heading at release; the same lines become the GitHub release notes.
 
 ## Unreleased
 
+## 0.9.1 - 2026-12-24
+
+### Removed
+
+- The "Size limit for Preview" setting that 0.9.0 added. The handoff route
+  you choose is again the one that is used, for a file of any size. The
+  plugin's code is the same as in 0.8.0; a limit saved by 0.9.0 is ignored.
+
 ## 0.9.0 - 2026-12-24
 
 ### Added
