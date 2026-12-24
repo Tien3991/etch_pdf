@@ -6,8 +6,9 @@ import { armWitnessRecord, WitnessRecord } from './witness';
 /**
  * The two handoff routes, both plain web navigation. Selection is a setting,
  * nothing is retried after a failure, and a handoff fires exactly one
- * navigation. Nothing here is automatic: the route that fires is the one the
- * setting names, whatever the file.
+ * navigation. The single automatic behavior is the size limit below, which
+ * picks a route before anything is attempted rather than after something
+ * failed, and which does nothing until the user sets it.
  */
 export const ROUTE_IDS = ['shareddocuments', 'file'] as const;
 
@@ -23,21 +24,73 @@ export const ROUTE_LABELS: Record<RouteId, string> = {
 };
 
 /**
- * Where this fork leaves upstream: the file's size plays no part.
+ * Where this fork leaves upstream: the size at which Preview gives way to
+ * the Files viewer is the user's to set, and there is none until they do.
  *
- * Upstream sends any file of 4 MiB or more to the Files viewer, even when the
- * setting says Preview. Here the setting is the whole decision, and the size
- * is never read, so a file opens where its owner said it should.
+ * Upstream fixes it at 4 MiB. In its wave 3 session, 2026-08-11 on iPadOS
+ * 26.5.2, Preview wrote nothing on two several-hundred-page PDFs across nine
+ * handoffs: an 18 MB file and a 243 MB file, one window 34 minutes long. The
+ * Files viewer wrote both, every attempt, within seconds. A 1 MB PDF and
+ * four images round-tripped through Preview in the same session. Bytes are a
+ * proxy for that failure, which tracks page count better, so where the line
+ * belongs depends on the documents; the "Size limit for Preview" setting
+ * holds it. With no limit, choosing Preview for a long PDF accepts the risk,
+ * and the settings copy and the README say so.
  *
- * What that rule guarded against is unchanged, and it is now the user's to
- * weigh. In upstream's wave 3 session, 2026-08-11 on iPadOS 26.5.2, Preview
- * wrote nothing on two several-hundred-page PDFs across nine handoffs: an
- * 18 MB file and a 243 MB file, one window 34 minutes long. The Files viewer
- * wrote both, every attempt, within seconds. A 1 MB PDF and four images
- * round-tripped through Preview in the same session. Choosing Preview for a
- * long PDF accepts that risk; the settings copy and the README say so, since
- * a rule that is gone can no longer say it at the moment of the tap.
+ * A megabyte here is a million bytes, the way the Files app counts, since
+ * that is where a file's size is read on an iPad.
  */
+export const BYTES_PER_MB = 1_000_000;
+
+/**
+ * The limit crosses the same data boundary as the route: data.json is
+ * hand-editable and syncs between devices, and the settings field hands over
+ * whatever was typed. Anything that is not a positive number means no limit,
+ * which is 0 here.
+ */
+export function normalizeLimitMb(value: unknown): number {
+	return typeof value === 'number' && Number.isFinite(value) && value > 0
+		? value
+		: 0;
+}
+
+export interface RouteDecision {
+	route: RouteId;
+	/** True when the size limit moved this handoff off the chosen route. */
+	overridden: boolean;
+}
+
+/**
+ * Picks the route before anything is attempted. Not a fallback: nothing is
+ * retried, nothing is chained, and one navigation fires per gesture
+ * (engineering rule 6).
+ *
+ * With no limit (0), the setting is the whole decision and the size plays no
+ * part. With one, the size comes from Obsidian's cached file stat, which is
+ * what makes it free, and which means it can lag the file on disk. Only a
+ * size known to be within the limit keeps the Preview route, so a stat that
+ * is missing, unreadable, or nonsense sends the handoff to the viewer that
+ * does not lose ink. The asymmetry is upstream's and deliberate: guessing
+ * wrong toward the Files viewer costs two taps, and guessing wrong toward
+ * Preview costs the markup.
+ */
+export function chooseRoute(
+	selected: RouteId,
+	sizeBytes: number,
+	limitMb: number,
+): RouteDecision {
+	if (selected !== 'file' || !(limitMb > 0)) {
+		return { route: selected, overridden: false };
+	}
+	const knownWithin =
+		Number.isFinite(sizeBytes) &&
+		sizeBytes >= 0 &&
+		sizeBytes <= limitMb * BYTES_PER_MB;
+	if (!knownWithin) {
+		return { route: 'shareddocuments', overridden: true };
+	}
+	return { route: selected, overridden: false };
+}
 
 /**
  * The route value crosses a data boundary: data.json is hand-editable and
@@ -55,8 +108,10 @@ export function isRouteId(value: unknown): value is RouteId {
 export interface HandoffContext {
 	app: App;
 	log: EtchLog;
-	/** What the setting says, which is also what fires. */
+	/** What the setting says. The size limit can move a handoff off it. */
 	route: RouteId;
+	/** The "Size limit for Preview" setting, in megabytes; 0 for none. */
+	previewLimitMb: number;
 	/** Persist the armed witness record; resolves once the write completes. */
 	arm: (record: WitnessRecord) => Promise<void>;
 	/**
@@ -116,8 +171,21 @@ export async function performHandoff(
 ): Promise<void> {
 	const { app, log } = context;
 
-	const plan = await buildPlan(context, file);
+	const decision = chooseRoute(
+		context.route,
+		file.stat.size,
+		context.previewLimitMb,
+	);
+	const plan = await buildPlan(context, file, decision.route);
 	if (!plan) return;
+
+	// No notice, where upstream has one: the limit is the user's own, so
+	// the viewer that opens is the one they asked for at this size.
+	if (decision.overridden) {
+		await log.line(
+			`size limit: ${file.path} is ${file.stat.size} bytes, over ${context.previewLimitMb} MB, using ${decision.route} instead of ${context.route}`,
+		);
+	}
 
 	// Arm and persist the witness before the navigation fires; the webview
 	// may not survive the trip. Verification is a debug aid, so failing to
@@ -134,21 +202,22 @@ export async function performHandoff(
 		new Notice('Handing off without verification.');
 		await log.error(`witness arm failed for ${file.path}`, error);
 	}
-	await log.line(`route ${context.route}: ${plan.description}`);
+	await log.line(`route ${decision.route}: ${plan.description}`);
 
 	plan.navigate();
 	context.afterNavigate?.();
 }
 
 /**
- * The route is the context's, the one the setting names. There is no second
- * opinion to pass in beside it.
+ * The chosen route is passed in rather than read from the context, so the
+ * only route in scope here is the effective one.
  */
 async function buildPlan(
-	context: HandoffContext,
+	context: Omit<HandoffContext, 'route'>,
 	file: TFile,
+	route: RouteId,
 ): Promise<HandoffPlan | null> {
-	const { app, log, route } = context;
+	const { app, log } = context;
 
 	const resolved = resolveAbsolutePath(app, file);
 	if (!resolved.ok) {
