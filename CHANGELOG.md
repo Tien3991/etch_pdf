@@ -7,6 +7,14 @@ heading at release; the same lines become the GitHub release notes.
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-24
+
+### Added
+
+- A "Size limit for Preview" setting, in megabytes. With the Preview route,
+  a file larger than the limit opens in the Files viewer instead. 0, the
+  default, means no limit, so nothing changes until you set one.
+
 ## 0.8.0 - 2026-12-10
 
 ### Added
