@@ -4,7 +4,7 @@ import { isMarkupFile, isPdfFile } from './formats';
 import { EtchLog, describeError } from './log';
 import { OpenWatch } from './opened';
 import { ImageRefresh } from './refresh';
-import { isRouteId, normalizeLimitMb, performHandoff } from './routes';
+import { isRouteId, performHandoff } from './routes';
 import { DEFAULT_SETTINGS, EtchSettings, EtchSettingTab } from './settings';
 import { closeTabsShowing } from './tabs';
 import { OpenToggle } from './toggle';
@@ -255,7 +255,6 @@ export default class EtchPlugin extends Plugin {
 					app: this.app,
 					log: this.log,
 					route: this.settings.route,
-					previewLimitMb: this.settings.previewLimitMb,
 					arm: async (record) => {
 						this.witnessRecord = record;
 						await this.savePluginData();
@@ -473,7 +472,6 @@ export default class EtchPlugin extends Plugin {
 		}
 		this.settings = {
 			route: knownRoute ? storedRoute : DEFAULT_SETTINGS.route,
-			previewLimitMb: normalizeLimitMb(storedSettings.previewLimitMb),
 			handoffOnOpen: storedSettings.handoffOnOpen === true,
 			closeAfterHandoff: storedSettings.closeAfterHandoff === true,
 			debugLogging: storedSettings.debugLogging === true,

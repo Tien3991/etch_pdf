@@ -5,16 +5,10 @@ import {
 	SettingDefinitionItem,
 } from 'obsidian';
 import type EtchPlugin from './main';
-import { ROUTE_LABELS, RouteId, isRouteId, normalizeLimitMb } from './routes';
+import { ROUTE_LABELS, RouteId, isRouteId } from './routes';
 
 export interface EtchSettings {
 	route: RouteId;
-	/**
-	 * With the Preview route, a file larger than this many megabytes goes to
-	 * the Files viewer instead. 0 is no limit, which is what this fork did
-	 * before the setting existed; upstream fixes the line at 4 MiB.
-	 */
-	previewLimitMb: number;
 	/**
 	 * Hand a PDF off as soon as it is opened, with no tap on the pencil. This
 	 * fork's addition; off is upstream's behavior, where only a tap starts a
@@ -31,7 +25,6 @@ export interface EtchSettings {
 
 export const DEFAULT_SETTINGS: EtchSettings = {
 	route: 'shareddocuments',
-	previewLimitMb: 0,
 	handoffOnOpen: false,
 	closeAfterHandoff: false,
 	debugLogging: false,
@@ -65,7 +58,7 @@ export class EtchSettingTab extends PluginSettingTab {
 						text: 'Files viewer (default): opens the file in the Files viewer. Tap Markup, then the check mark to save before returning.',
 					});
 					fragment.createDiv({
-						text: 'Preview: opens the file directly in Preview, unless it is over the size limit below. Preview can lose markup on long PDFs, so check that your ink was saved, or set a limit that sends those to the Files viewer.',
+						text: 'Preview: opens the file directly in Preview, whatever its size. Preview can lose markup on long PDFs, so check that your ink was saved, or use the Files viewer for those.',
 					});
 				}),
 				control: {
@@ -73,18 +66,6 @@ export class EtchSettingTab extends PluginSettingTab {
 					key: 'route',
 					defaultValue: DEFAULT_SETTINGS.route,
 					options: ROUTE_LABELS,
-				},
-			},
-			{
-				name: 'Size limit for Preview',
-				desc: 'In megabytes. With the Preview route, a file larger than this opens in the Files viewer instead. 0 means no limit.',
-				control: {
-					type: 'number',
-					key: 'previewLimitMb',
-					defaultValue: DEFAULT_SETTINGS.previewLimitMb,
-					min: 0,
-					step: 'any',
-					placeholder: 'No limit',
 				},
 			},
 			{
@@ -125,8 +106,6 @@ export class EtchSettingTab extends PluginSettingTab {
 		if (key === 'route') {
 			if (!isRouteId(value)) return;
 			this.plugin.settings.route = value;
-		} else if (key === 'previewLimitMb') {
-			this.plugin.settings.previewLimitMb = normalizeLimitMb(value);
 		} else if (key === 'handoffOnOpen') {
 			this.plugin.settings.handoffOnOpen = value === true;
 			// The switch in the tab headers shows the same setting.

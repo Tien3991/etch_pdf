@@ -16,15 +16,12 @@ vi.mock('obsidian', () => ({
 }));
 
 import {
-	BYTES_PER_MB,
 	HandoffContext,
 	ROUTE_LABELS,
 	RouteId,
 	buildHandoffTarget,
-	chooseRoute,
 	encodePathSegments,
 	isRouteId,
-	normalizeLimitMb,
 	performHandoff,
 } from './routes';
 import { parseResourcePath } from './resolve';
@@ -154,124 +151,12 @@ describe('DEFAULT_SETTINGS', () => {
 		// Handing off as a PDF opens is this fork's option too.
 		expect(DEFAULT_SETTINGS.handoffOnOpen).toBe(false);
 	});
-
-	it('sets no size limit unless asked', () => {
-		// Upstream fixes one at 4 MiB. Here it is the user's to set, and an
-		// install that never sets it keeps opening every file where the
-		// route says.
-		expect(DEFAULT_SETTINGS.previewLimitMb).toBe(0);
-	});
-});
-
-describe('normalizeLimitMb', () => {
-	it('keeps a positive number as it is, fractions included', () => {
-		for (const value of [4, 0.5, 18.3, 250]) {
-			expect(normalizeLimitMb(value)).toBe(value);
-		}
-	});
-
-	it('reads everything else as no limit', () => {
-		// What data.json or the settings field can hand over besides that.
-		for (const value of [
-			0,
-			-1,
-			Number.NaN,
-			Number.POSITIVE_INFINITY,
-			'4',
-			'',
-			null,
-			undefined,
-			true,
-			{},
-		]) {
-			expect(normalizeLimitMb(value)).toBe(0);
-		}
-	});
-});
-
-describe('chooseRoute', () => {
-	const LIMIT = 4;
-	const AT_LIMIT = LIMIT * BYTES_PER_MB;
-
-	it('counts a megabyte as a million bytes, as the Files app does', () => {
-		expect(BYTES_PER_MB).toBe(1000000);
-	});
-
-	it('sends a file over the limit to the Files viewer when Preview is chosen', () => {
-		for (const size of [AT_LIMIT + 1, 18335754, 254739264]) {
-			expect(chooseRoute('file', size, LIMIT)).toEqual({
-				route: 'shareddocuments',
-				overridden: true,
-			});
-		}
-	});
-
-	it('leaves a file at or under the limit on Preview', () => {
-		for (const size of [0, 1016315, AT_LIMIT - 1, AT_LIMIT]) {
-			expect(chooseRoute('file', size, LIMIT)).toEqual({
-				route: 'file',
-				overridden: false,
-			});
-		}
-	});
-
-	it('puts the line exactly at the limit', () => {
-		expect(chooseRoute('file', AT_LIMIT, LIMIT).overridden).toBe(false);
-		expect(chooseRoute('file', AT_LIMIT + 1, LIMIT).overridden).toBe(true);
-	});
-
-	it('follows the limit it is given, a fraction of a megabyte included', () => {
-		expect(chooseRoute('file', 500000, 0.5).overridden).toBe(false);
-		expect(chooseRoute('file', 500001, 0.5).overridden).toBe(true);
-		expect(chooseRoute('file', 18335754, 18).overridden).toBe(true);
-		expect(chooseRoute('file', 18335754, 19).overridden).toBe(false);
-		expect(chooseRoute('file', 254739264, 250).overridden).toBe(true);
-		expect(chooseRoute('file', 254739264, 255).overridden).toBe(false);
-	});
-
-	it('never moves a handoff off the Files viewer, at any size or limit', () => {
-		for (const limit of [0, 0.5, LIMIT]) {
-			for (const size of [0, AT_LIMIT + 1, 254739264, Number.NaN]) {
-				expect(chooseRoute('shareddocuments', size, limit)).toEqual({
-					route: 'shareddocuments',
-					overridden: false,
-				});
-			}
-		}
-	});
-
-	it('treats a size it cannot trust as over the limit', () => {
-		// The size is Obsidian's cached stat, so it can be absent or stale.
-		// Only a size known to be within the limit keeps Preview: guessing
-		// wrong toward the Files viewer costs two taps, and guessing wrong
-		// toward Preview can cost the markup.
-		for (const size of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
-			expect(chooseRoute('file', size, LIMIT)).toEqual({
-				route: 'shareddocuments',
-				overridden: true,
-			});
-		}
-	});
-
-	it('looks at no size when there is no limit', () => {
-		// 0 is what the setting holds until the user sets one; the rest is
-		// what a bad value would look like if one got this far.
-		for (const limit of [0, -1, Number.NaN]) {
-			for (const size of [0, 254739264, Number.NaN, -1]) {
-				expect(chooseRoute('file', size, limit)).toEqual({
-					route: 'file',
-					overridden: false,
-				});
-			}
-		}
-	});
 });
 
 /**
- * With no limit set, the setting is the whole decision. Upstream moved a
- * file of 4 MiB or more from Preview to the Files viewer; this fork does that
- * only above a limit the user has set, and these tests keep the two cases
- * apart.
+ * The setting is the whole decision. Upstream moved a file of 4 MiB or more
+ * from Preview to the Files viewer; this fork does not look at the size, and
+ * these tests are what keeps it from looking again.
  */
 describe('performHandoff', () => {
 	const CONTAINER = '/var/mobile/Containers/Data/Application/AAAA/Documents/vault';
@@ -304,10 +189,7 @@ describe('performHandoff', () => {
 		vi.unstubAllGlobals();
 	});
 
-	function stubContext(
-		route: RouteId,
-		previewLimitMb = 0,
-	): { context: HandoffContext; log: string[] } {
+	function stubContext(route: RouteId): { context: HandoffContext; log: string[] } {
 		const log: string[] = [];
 		const context = {
 			app: {
@@ -331,7 +213,6 @@ describe('performHandoff', () => {
 				},
 			},
 			route,
-			previewLimitMb,
 			arm: () => Promise.resolve(),
 		} as unknown as HandoffContext;
 		return { context, log };
@@ -342,7 +223,7 @@ describe('performHandoff', () => {
 		return { path, name: path.split('/').pop() ?? path, stat: { size } } as FileArg;
 	}
 
-	it('opens Preview when Preview is chosen and no limit is set, at every size', async () => {
+	it('opens Preview when Preview is chosen, at every size', async () => {
 		for (const size of SIZES) {
 			opened.length = 0;
 			assigned.length = 0;
@@ -353,75 +234,11 @@ describe('performHandoff', () => {
 		}
 	});
 
-	it('opens the Files viewer when the Files viewer is chosen, at every size, limit or not', async () => {
-		for (const limit of [0, 4]) {
-			for (const size of SIZES) {
-				opened.length = 0;
-				assigned.length = 0;
-				const { context, log } = stubContext('shareddocuments', limit);
-				await performHandoff(context, stubFile(size));
-				expect(assigned).toEqual([
-					`shareddocuments://${CONTAINER}/Books/Real%20Analysis.pdf`,
-				]);
-				expect(opened).toEqual([]);
-				expect(log.some((line) => /size limit/.test(line))).toBe(false);
-			}
-		}
-	});
-
-	it('says nothing about size when no limit is set, on screen or in the log', async () => {
-		const { context, log } = stubContext('file');
-		await performHandoff(context, stubFile(254739264));
-		expect(notices).toEqual([]);
-		expect(log.some((line) => /size limit|size override/.test(line))).toBe(false);
-		expect(log).toContain(
-			`route file: window.open("file://${CONTAINER}/Books/Real%20Analysis.pdf")`,
-		);
-	});
-
-	it('opens the Files viewer for a file over the limit, though Preview is chosen', async () => {
-		// 18335754 bytes is one of the two documents that lost their ink in
-		// Preview on upstream's device; a limit of 4 puts it well over.
-		const { context, log } = stubContext('file', 4);
-		await performHandoff(context, stubFile(18335754));
-		expect(assigned).toEqual([
-			`shareddocuments://${CONTAINER}/Books/Real%20Analysis.pdf`,
-		]);
-		expect(opened).toEqual([]);
-		expect(log).toContain(
-			'size limit: Books/Real Analysis.pdf is 18335754 bytes, over 4 MB, using shareddocuments instead of file',
-		);
-		// The route line names the route that fired, not the one chosen.
-		expect(log).toContain(
-			`route shareddocuments: window.location.href = "shareddocuments://${CONTAINER}/Books/Real%20Analysis.pdf"`,
-		);
-	});
-
-	it('shows no notice when the limit moves a handoff', async () => {
-		// Upstream's fixed rule explains itself with one. This limit is the
-		// user's own, so the viewer that opens is the one they asked for.
-		const { context } = stubContext('file', 4);
-		await performHandoff(context, stubFile(18335754));
-		expect(notices).toEqual([]);
-	});
-
-	it('opens Preview for a file at or under the limit', async () => {
-		for (const size of [0, 1016315, 4000000]) {
+	it('opens the Files viewer when the Files viewer is chosen, at every size', async () => {
+		for (const size of SIZES) {
 			opened.length = 0;
 			assigned.length = 0;
-			const { context, log } = stubContext('file', 4);
-			await performHandoff(context, stubFile(size));
-			expect(opened).toEqual([`file://${CONTAINER}/Books/Real%20Analysis.pdf`]);
-			expect(assigned).toEqual([]);
-			expect(log.some((line) => /size limit/.test(line))).toBe(false);
-		}
-	});
-
-	it('opens the Files viewer when a limit is set and the size cannot be trusted', async () => {
-		for (const size of [Number.NaN, -1]) {
-			opened.length = 0;
-			assigned.length = 0;
-			const { context } = stubContext('file', 4);
+			const { context } = stubContext('shareddocuments');
 			await performHandoff(context, stubFile(size));
 			expect(assigned).toEqual([
 				`shareddocuments://${CONTAINER}/Books/Real%20Analysis.pdf`,
@@ -430,32 +247,29 @@ describe('performHandoff', () => {
 		}
 	});
 
-	it('navigates exactly once when the limit moves a handoff', async () => {
-		const { context } = stubContext('file', 4);
+	it('says nothing about size, on screen or in the log', async () => {
+		// Upstream's rule announced itself with a notice and a log line.
+		const { context, log } = stubContext('file');
 		await performHandoff(context, stubFile(254739264));
-		expect(opened.length + assigned.length).toBe(1);
+		expect(notices).toEqual([]);
+		expect(log.some((line) => /size override/.test(line))).toBe(false);
+		expect(log).toContain(
+			`route file: window.open("file://${CONTAINER}/Books/Real%20Analysis.pdf")`,
+		);
 	});
 
-	it('runs afterNavigate once for a handoff the limit moved', async () => {
-		// "Close file after handoff" hangs there, whichever viewer opened.
-		const firedBefore: number[] = [];
-		const { context } = stubContext('file', 4);
-		context.afterNavigate = () => {
-			firedBefore.push(opened.length + assigned.length);
-		};
-		await performHandoff(context, stubFile(254739264));
-		expect(firedBefore).toEqual([1]);
-	});
-
-	it('declines a file it cannot place before the limit can matter', async () => {
-		const { context, log } = stubContext('file', 4);
-		(context.app.vault as unknown as { getResourcePath: () => string }).getResourcePath =
-			() => 'app://something-else/Big.pdf';
-		await performHandoff(context, stubFile(254739264, 'Big.pdf'));
-		expect(opened).toEqual([]);
-		expect(assigned).toEqual([]);
-		expect(notices).toHaveLength(1);
-		expect(log.some((line) => /size limit/.test(line))).toBe(false);
+	it('never reads the file stat', async () => {
+		// The strongest form of "ignores file size": a stat that cannot be
+		// read at all changes nothing.
+		const file = { path: 'Big.pdf', name: 'Big.pdf' } as FileArg;
+		Object.defineProperty(file, 'stat', {
+			get() {
+				throw new Error('the file stat was read');
+			},
+		});
+		const { context } = stubContext('file');
+		await performHandoff(context, file);
+		expect(opened).toEqual([`file://${CONTAINER}/Big.pdf`]);
 	});
 
 	it('navigates exactly once', async () => {
@@ -540,7 +354,7 @@ describe('performHandoff', () => {
 	});
 
 	it('still declines a file it cannot place, without navigating', async () => {
-		// The size limit, set or not, must not loosen the path check.
+		// Removing the size rule must not loosen the path check.
 		const { context } = stubContext('file');
 		(context.app.vault as unknown as { getResourcePath: () => string }).getResourcePath =
 			() => 'app://something-else/Big.pdf';
